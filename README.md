@@ -7,7 +7,7 @@
 
 一分钟了解学习状态分析 Agent 的核心功能。
 
-https://github.com/user-attachments/assets/6e6a1fba-bed4-4b49-868f-1c6bdf45c6e6
+https://github.com/user-attachments/assets/efe5cfb0-e17e-4c2b-a1f3-6a8e2fd68286
 
 > 演示包含实时视觉识别、本地LLM融合推理、
 > 学习状态看板、个性化日报及历史 RAG 问答。
