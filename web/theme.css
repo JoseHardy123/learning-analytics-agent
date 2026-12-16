@@ -1,0 +1,57 @@
+/* Shared design tokens (light + dark). Components live in each page. */
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11, 11, 11, 0.10);
+  --st-focused: #0aac23;
+  --st-normal: #6b7280;
+  --st-distracted: #fbb315;
+  --st-fatigued: #f18a59;
+  --st-absent: #dc3c3d;
+  --st-uncertain: #d4d4d4;
+  --series-1: #257de0;
+  --series-2: #00b894;
+  --on-warning: #0b0b0b;
+  --on-color: #ffffff;
+  --shadow: 0 1px 2px rgba(11, 11, 11, 0.06);
+  --danger: #dc3c3d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.10);
+    --st-normal: #9aa0aa;
+    --st-uncertain: #3a3a3a;
+    --series-1: #338ced;
+    --series-2: #00a888;
+    --shadow: none;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #0b0b0b;
+  --surface: #191919;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --border: rgba(255, 255, 255, 0.10);
+  --st-normal: #9aa0aa;
+  --st-uncertain: #3a3a3a;
+  --series-1: #338ced;
+  --series-2: #00a888;
+  --shadow: none;
+}

@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>实时识别 · 学习状态分析 Agent</title>
+<link rel="stylesheet" href="/static/theme.css">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--page); color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", sans-serif;
+    font-size: 14px; line-height: 1.5;
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 18px 28px; border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--series-1); }
+  .controls { display: flex; align-items: center; gap: 10px; }
+  .nav-link { color: var(--text-secondary); text-decoration: none; padding: 6px 10px; border-radius: 8px; }
+  .nav-link:hover { background: var(--grid); color: var(--text-primary); }
+  button, select, input[type="file"] {
+    font: inherit; color: var(--text-primary); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px;
+  }
+  button { cursor: pointer; }
+  button:hover:not(:disabled) { border-color: var(--axis); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: var(--series-1); border-color: var(--series-1); color: #fff; }
+  button.primary:hover:not(:disabled) { filter: brightness(1.05); }
+  main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 64px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button { border-radius: 999px; padding: 7px 18px; color: var(--text-secondary); }
+  .tabs button.active { background: var(--text-primary); color: var(--surface); border-color: var(--text-primary); }
+  .panel {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 18px; margin-bottom: 16px; box-shadow: var(--shadow);
+  }
+  .panel h2 { font-size: 13px; font-weight: 600; margin: 0 0 12px; color: var(--text-secondary); letter-spacing: .4px; }
+  .grid-live { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; }
+  .video-wrap {
+    position: relative; width: 100%; aspect-ratio: 16 / 9; background: #0b0b0b;
+    border-radius: 10px; overflow: hidden;
+  }
+  .video-wrap video {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+    transform: scaleX(-1); /* selfie view */
+  }
+  .video-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .stage-hint {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #9c9c9c; font-size: 13px; pointer-events: none; text-align: center; padding: 0 24px;
+  }
+  .row-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  /* Keep the <video> in the render tree (display:none would freeze drawImage). */
+  .tab-camera.offscreen {
+    position: fixed; left: -12000px; top: 0; width: 960px;
+    opacity: 0; pointer-events: none; z-index: -1;
+  }
+  .rec-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--text-secondary);
+  }
+  .rec-badge i {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--danger);
+    animation: rec-pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes rec-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+  .sub { color: var(--text-secondary); font-size: 12px; }
+  .progress { height: 6px; background: var(--grid); border-radius: 3px; overflow: hidden; margin-top: 12px; }
+  .progress > div { height: 100%; width: 0; background: var(--series-1); transition: width .2s linear; }
+  dl.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; font-size: 13px; }
+  dl.kv dt { color: var(--text-secondary); }
+  dl.kv dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; color: #fff; }
+  .expr-bars { margin-top: 14px; display: grid; gap: 6px; }
+  .expr-row { display: grid; grid-template-columns: 74px 1fr 46px; gap: 8px; align-items: center; font-size: 12px; }
+  .expr-track { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+  .expr-track > div { height: 100%; width: 0; background: var(--series-1); border-radius: 4px; transition: width .15s linear; }
+  .expr-val { color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+  tr.window-row { cursor: pointer; }
+  tr.window-row:hover td { background: color-mix(in srgb, var(--grid) 55%, transparent); }
+  tr.detail-row td { padding: 0 8px 10px; }
+  .dist-bars { display: grid; gap: 5px; padding: 8px 0 4px; max-width: 560px; }
+  .dist-cell { white-space: nowrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+  th { color: var(--text-secondary); font-weight: 500; }
+  .empty { color: var(--text-secondary); font-size: 13px; padding: 10px 0; }
+  .analysis { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; }
+  .analysis h3 { margin: 0 0 6px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .analysis ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-secondary); }
+  .analysis .sugg { margin-top: 8px; font-size: 13px; }
+  .analysis .diag { margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+  .analysis .diag summary { cursor: pointer; }
+  .analysis .diag pre {
+    white-space: pre-wrap; word-break: break-all; background: var(--grid);
+    padding: 8px; border-radius: 6px; margin: 6px 0 0;
+  }
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--grid); border-top-color: var(--series-1); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .drop {
+    border: 1px dashed var(--axis); border-radius: 12px; padding: 26px; text-align: center;
+    color: var(--text-secondary); cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  .drop.dragover { border-color: var(--series-1); background: color-mix(in srgb, var(--series-1) 6%, transparent); }
+  .file-name { color: var(--text-primary); font-size: 13px; margin-top: 8px; }
+  @media (max-width: 980px) { .grid-live { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span><h1>实时识别</h1></div>
+  <div class="controls">
+    <a class="nav-link" href="/">← 看板</a>
+    <button id="theme">深色</button>
+  </div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button data-tab="camera" class="active">摄像头实时</button>
+    <button data-tab="upload">上传视频</button>
+  </div>
+
+  <!-- ============================ camera ============================ -->
+  <section id="tab-camera" class="tab-camera">
+    <div class="grid-live">
+      <div class="panel">
+        <h2>画面</h2>
+        <div class="video-wrap">
+          <video id="video" autoplay playsinline muted></video>
+          <canvas id="overlay" width="640" height="360"></canvas>
+          <div class="stage-hint" id="stageHint">仅拍摄已同意的本人。视频帧发送至本服务，保存的是统计与分析结果。</div>
+        </div>
+        <div class="row-actions">
+          <button id="startCam" class="primary">开启摄像头</button>
+          <button id="stopCam" disabled>停止</button>
+          <label class="sub">窗口
+            <select id="windowLen">
+              <option value="10">10 秒</option>
+              <option value="20">20 秒</option>
+              <option value="60" selected>60 秒</option>
+            </select>
+          </label>
+          <label class="sub">识别频率
+            <select id="captureInterval">
+              <option value="1000" selected>1 秒/帧</option>
+              <option value="500">2 帧/秒</option>
+              <option value="2000">2 秒/帧</option>
+            </select>
+          </label>
+          <label class="sub" title="开启后切到其它标签页/其它页签也会继续采集；关闭页面才会停止">
+            <input type="checkbox" id="keepAlive"> 后台持续录制
+          </label>
+          <span class="rec-badge" id="recBadge" hidden><i></i>后台录制中</span>
+          <span id="connState" class="sub">未连接</span>
+        </div>
+        <div class="progress" title="当前窗口进度"><div id="winProgress"></div></div>
+      </div>
+
+      <div class="panel">
+        <h2>实时指标</h2>
+        <dl class="kv">
+          <dt>状态</dt><dd><span class="badge" id="mPresence" style="background:var(--st-normal)">未检测</span></dd>
+          <dt>人脸置信度</dt><dd id="mScore">—</dd>
+          <dt>眼睛开合 (EAR)</dt><dd id="mEar">—</dd>
+          <dt>头部姿态</dt><dd id="mPose">—</dd>
+          <dt>主要表情</dt><dd id="mExpr">—</dd>
+          <dt>本窗口在岗</dt><dd id="mWindowPresence">—</dd>
+          <dt>连续学习</dt><dd id="mStudy">—</dd>
+          <dt>推理耗时</dt><dd id="mLatency">—</dd>
+        </dl>
+        <div class="expr-bars" id="exprBars"></div>
+      </div>
+    </div>
+
+    <section class="panel">
+      <h2>已完成窗口</h2>
+      <table id="liveWindows">
+        <thead>
+          <tr><th>时间</th><th>在岗</th><th>闭眼</th><th>低头</th><th>俯仰</th><th>表情分布（点击行展开）</th><th>证据质量</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="liveWindowsEmpty">还没有完成的窗口，保持摄像头开启即可累积</div>
+    </section>
+
+    <section class="panel" id="liveEmotionPanel" hidden>
+      <h2>本次会话情绪占比</h2>
+      <div class="expr-bars" id="liveEmotionBars"></div>
+      <div class="sub" id="liveEmotionMeta"></div>
+    </section>
+
+    <section class="panel">
+      <h2>LLM 状态分析</h2>
+      <div id="liveAnalyses"><div class="empty">首窗完成后分析，随后按事件或周期触发</div></div>
+    </section>
+  </section>
+
+  <!-- ============================ upload ============================ -->
+  <section id="tab-upload" hidden>
+    <div class="panel">
+      <h2>上传视频</h2>
+      <p class="sub">仅上传获准处理的视频。上限 500 MiB、4 小时、4K，任务结束后删除临时视频，保留分析结果。</p>
+      <div class="drop" id="drop">
+        <div>把视频拖到这里，或点击选择文件</div>
+        <div class="file-name" id="fileName"></div>
+      </div>
+      <input type="file" id="file" accept="video/*" hidden>
+      <div class="row-actions">
+        <button id="uploadBtn" class="primary" disabled>开始识别</button>
+        <label class="sub"><input type="checkbox" id="doAnalyze" checked> 按事件和周期触发状态分析</label>
+        <span class="sub" id="jobStatus"></span>
+      </div>
+      <div class="progress"><div id="jobProgress"></div></div>
+    </div>
+
+    <section class="panel" id="jobEmotionPanel" hidden>
+      <h2>情绪占比（整段视频）</h2>
+      <div class="expr-bars" id="jobEmotionBars"></div>
+      <div class="sub" id="jobEmotionMeta"></div>
+    </section>
+
+    <section class="panel">
+      <h2>识别窗口</h2>
+      <table id="jobWindows">
+        <thead>
+          <tr><th>时间</th><th>在岗</th><th>闭眼</th><th>低头</th><th>俯仰</th><th>表情分布（点击行展开）</th><th>证据质量</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <div class="empty" id="jobWindowsEmpty">还没有结果</div>
+    </section>
+
+    <section class="panel">
+      <h2>LLM 状态分析</h2>
+      <div id="jobAnalyses"><div class="empty">上传后按事件或周期生成</div></div>
+    </section>
+  </section>
+</main>
+
+<script src="/static/live.js"></script>
+</body>
+</html>

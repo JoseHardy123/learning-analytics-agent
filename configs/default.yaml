@@ -1,0 +1,64 @@
+app:
+  student_id: student_001
+  timezone: Asia/Shanghai
+  log_level: INFO
+
+llm:
+  backend: transformers
+  model_path: models/Qwen/Qwen3-1.7B
+  dtype: float16
+  device: auto            # auto -> CUDA / MPS / CPU
+  temperature: 0.2
+  top_p: 0.8
+  max_new_tokens: 1024
+  context_length: 16384
+  enable_thinking: false
+  embedding_model: BAAI/bge-small-zh-v1.5
+  embedding_device: cpu
+
+perception:
+  detect_fps: 5.0
+  expression_fps: 2.0
+  window_seconds: 60.0
+  face_conf_threshold: 0.5
+  min_face_size: 48
+  eye_closed_ear: 0.17
+  long_closure_seconds: 1.5
+  head_down_pitch: 20.0
+  head_away_yaw: 30.0
+  presence_threshold: 0.5
+  detector: auto            # auto | scrfd | yunet
+  detector_onnx: models/scrfd/det_10g.onnx
+  yunet_onnx: models/yunet/face_detection_yunet_2023mar.onnx
+  mediapipe_task: models/mediapipe/face_landmarker.task
+  expression_backend: hsemotion
+  expression_onnx: models/expression/enet_b0_8_best_afew.onnx
+  identity_enabled: false
+  arcface_onnx: models/arcface/w600k_r50.onnx
+  identity_threshold: 0.35
+  study_gap_minutes: 5.0
+
+trigger:
+  baseline_days: 7
+  eye_closed_zscore: 1.5
+  head_down_ratio_delta: 0.20
+  continuous_study_minutes: 90.0
+  periodic_minutes: 10.0
+  cooldown_minutes: 5.0
+  absence_minutes_for_absent: 5.0
+
+memory:
+  sqlite_path: data/learning_agent.db
+  chroma_path: data/chroma
+  collection: state_memory
+  top_k: 3
+  similarity_threshold: 0.35
+  event_min_duration_minutes: 3.0
+
+report:
+  daily_time: "21:00"
+  baseline_days: 7
+
+server:
+  host: 127.0.0.1
+  port: 8000
